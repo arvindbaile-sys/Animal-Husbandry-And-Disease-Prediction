@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>आमच्याबद्दल</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">पशुसंवर्धन</div>
+    <div class="nav-links">
+        <a href="{{ url_for('dashboard') }}"><i class="fas fa-home"></i> डॅशबोर्ड</a>
+        <a href="{{ url_for('gotha') }}"><i class="fas fa-warehouse"></i> गोठा</a>
+        <a href="{{ url_for('khady') }}"><i class="fas fa-apple-alt"></i> खाद्य</a>
+        <a href="{{ url_for('doodh') }}"><i class="fas fa-tint"></i> दूधवाढ</a>
+        <a href="{{ url_for('nirikshan') }}"><i class="fas fa-clipboard-list"></i> निरीक्षण</a>
+        <a href="{{ url_for('dairy') }}"><i class="fas fa-map-marker-alt"></i> डेअरी</a>
+        <a href="{{ url_for('hospital') }}"><i class="fas fa-hospital"></i> हॉस्पिटल</a>
+        <a href="{{ url_for('disease') }}"><i class="fas fa-virus"></i> रोग</a>
+        <a href="{{ url_for('contact_page') }}"><i class="fas fa-envelope"></i> संपर्क</a>
+        <a href="{{ url_for('about') }}"><i class="fas fa-info-circle"></i> About</a>
+        <a href="{{ url_for('history') }}"><i class="fas fa-history"></i> इतिहास</a>
+        <a href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i> बाहेर पडा</a>
+    </div>
+    <button id="darkModeToggle" class="dark-btn"><i class="fas fa-moon"></i></button>
+</nav>
+
+<div class="info-container" style="text-align: center;">
+    <div style="width: 160px; height: 160px; background: #b7d7c0; border-radius: 50%; margin: 20px auto; display: flex; align-items: center; justify-content: center; font-size: 5rem; border: 5px solid #2d6a4f;">
+        <i class="fas fa-user-graduate"></i>
+    </div>
+    <h2>🔬 संशोधक: तुमचे नाव</h2>
+    <p><strong>📌 प्रकल्पाचे नाव:</strong> पशुसंवर्धन माहिती प्रणाली</p>
+    <div class="info-card" style="text-align: left; max-width: 800px; margin: 20px auto;">
+        <i class="fas fa-bullhorn"></i> <strong>उद्दिष्ट:</strong> शेतकऱ्यांना एकाच ठिकाणी गाय, म्हैस, शेळी यांच्या संपूर्ण काळजीची माहिती (गोठा बांधकाम, खाद्य, दूधवाढ, आरोग्य, रोग, आधुनिक साधने) उपलब्ध करून देणे.
+        <br><br>
+        <i class="fas fa-tools"></i> <strong>तंत्रज्ञान:</strong> HTML5, CSS3, JavaScript, Chart.js, Google Maps API, Web Speech API.
+        <br><br>
+        <i class="fas fa-graduation-cap"></i> <strong>हे Research Project साठी विकसित केले आहे.</strong> सर्व माहिती शास्त्रीय व प्रात्यक्षिक आहे.
+    </div>
+</div>
+
+<footer class="footer">
+    <a href="#"><i class="fab fa-instagram"></i></a>
+    <a href="#"><i class="fab fa-facebook"></i></a>
+    <a href="#"><i class="fab fa-youtube"></i></a>
+</footer>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+</body>
+</html>

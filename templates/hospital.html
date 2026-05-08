@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>जवळची पशु रुग्णालये - Google Maps</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAEvGN8kjpf7XaDRQj4hEYk3R_aPItVK1Q&libraries=places"></script>
+    <style>
+        /* same dark mode styles */
+        body.dark-mode {
+            background-color: #121212;
+            color: #e0e0e0;
+        }
+        body.dark-mode .navbar {
+            background-color: #1f1f1f;
+            border-bottom: 1px solid #333;
+        }
+        body.dark-mode .navbar .logo,
+        body.dark-mode .nav-links a {
+            color: #e0e0e0;
+        }
+        body.dark-mode .info-container {
+            background-color: #1e1e1e;
+            border-radius: 20px;
+            padding: 20px;
+            margin: 20px;
+        }
+        body.dark-mode #hospitalMap {
+            border: 1px solid #333;
+        }
+        body.dark-mode .text-muted {
+            color: #aaa;
+        }
+        body.dark-mode .footer {
+            background-color: #1f1f1f;
+            color: #aaa;
+            border-top: 1px solid #333;
+        }
+        body.dark-mode .dark-btn {
+            background-color: #444;
+            color: #ffd966;
+        }
+        #hospitalMap { height: 450px; width: 100%; border-radius: 30px; margin-top: 20px; }
+        .info-container { padding: 20px; }
+        .text-muted { margin-top: 10px; font-size: 14px; color: #555; }
+        .dark-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            margin-left: 15px;
+            color: #333;
+        }
+        .status-msg { margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <!-- पूर्ण नेव्हबार -->
+    <nav class="navbar">
+        <div class="logo">पशुसंवर्धन</div>
+        <div class="nav-links">
+            <a href="{{ url_for('dashboard') }}"><i class="fas fa-home"></i> डॅशबोर्ड</a>
+            <a href="{{ url_for('gotha') }}"><i class="fas fa-warehouse"></i> गोठा</a>
+            <a href="{{ url_for('khady') }}"><i class="fas fa-apple-alt"></i> खाद्य</a>
+            <a href="{{ url_for('doodh') }}"><i class="fas fa-tint"></i> दूधवाढ</a>
+            <a href="{{ url_for('nirikshan') }}"><i class="fas fa-clipboard-list"></i> निरीक्षण</a>
+            <a href="{{ url_for('dairy') }}"><i class="fas fa-map-marker-alt"></i> डेअरी</a>
+            <a href="{{ url_for('hospital') }}"><i class="fas fa-hospital"></i> हॉस्पिटल</a>
+            <a href="{{ url_for('disease') }}"><i class="fas fa-virus"></i> रोग</a>
+            <a href="{{ url_for('contact_page') }}"><i class="fas fa-envelope"></i> संपर्क</a>
+            <a href="{{ url_for('about') }}"><i class="fas fa-info-circle"></i> About</a>
+            <a href="{{ url_for('history') }}"><i class="fas fa-history"></i> इतिहास</a>
+            <a href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i> बाहेर पडा</a>
+        </div>
+        <button id="darkModeToggle" class="dark-btn"><i class="fas fa-moon"></i></button>
+    </nav>
+
+    <div class="info-container">
+        <h2><i class="fas fa-hospital-user"></i> जवळची पशु रुग्णालये</h2>
+        <div id="hospitalMap"></div>
+        <p id="apiStatus" class="status-msg text-muted"></p>
+        <p class="text-muted"><i class="fas fa-location-dot"></i> आपल्या स्थानाजवळील पशुवैद्यकीय रुग्णालये (त्रिज्या 5 किमी)</p>
+    </div>
+
+    <footer class="footer">...</footer>
+
+    <script>
+        let map, markers = [];
+        function clearMarkers() { markers.forEach(m => m.setMap(null)); markers = []; }
+        function addMarker(lat, lng, name, address, isUser = false) {
+            const icon = isUser ? "https://maps.google.com/mapfiles/ms/icons/red-dot.png" : "https://maps.google.com/mapfiles/ms/icons/green-dot.png";
+            const marker = new google.maps.Marker({ map, position: { lat, lng }, title: name, icon });
+            const info = new google.maps.InfoWindow({ content: `<b>🏥 ${name}</b><br>📍 ${address}<br><a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank">🧭 दिशा पाहा</a>` });
+            marker.addListener("click", () => info.open(map, marker));
+            markers.push(marker);
+        }
+
+        const hardcodedVets = [
+            { name: "जिल्हा पशुवैद्यकीय रुग्णालय, लातूर", address: "श्यामनगर, लातूर", lat: 18.3996, lng: 76.5811 },
+            { name: "शासकीय पशु रुग्णालय, औसा", address: "औसा रोड", lat: 18.2476, lng: 76.4843 },
+            { name: "डॉ. ए.एम. पठाण (पशुवैद्य)", address: "लातूर", lat: 18.3941, lng: 76.5840 },
+            { name: "यो पेट क्लिनिक", address: "लातूर शहर", lat: 18.4020, lng: 76.5880 }
+        ];
+
+        function showHardcodedVets() {
+            hardcodedVets.forEach(v => addMarker(v.lat, v.lng, v.name, v.address));
+            document.getElementById('apiStatus').innerHTML = "⚠️ API वरून हॉस्पिटल मिळाले नाहीत. स्थानिक यादी दाखवतोय.";
+        }
+
+        function initMap(lat, lng) {
+            const center = { lat, lng };
+            if (!map) map = new google.maps.Map(document.getElementById("hospitalMap"), { zoom: 14, center });
+            else { map.setCenter(center); map.setZoom(14); }
+            clearMarkers();
+            addMarker(lat, lng, "तुमचे स्थान", "येथे आहात", true);
+
+            const service = new google.maps.places.PlacesService(map);
+            service.nearbySearch({ location: center, radius: 5000, type: 'veterinary_care' }, (res, status) => {
+                if (status === google.maps.places.PlacesServiceStatus.OK && res && res.length) {
+                    res.forEach(p => addMarker(p.geometry.location.lat(), p.geometry.location.lng(), p.name, p.vicinity || ""));
+                    document.getElementById('apiStatus').innerHTML = `✅ ${res.length} पशु हॉस्पिटल सापडली.`;
+                } else {
+                    console.warn("veterinary_care failed, trying keyword fallback", status);
+                    service.nearbySearch({ location: center, radius: 5000, keyword: "veterinary|पशु रुग्णालय" }, (res2, stat2) => {
+                        if (stat2 === google.maps.places.PlacesServiceStatus.OK && res2 && res2.length) {
+                            res2.forEach(p => addMarker(p.geometry.location.lat(), p.geometry.location.lng(), p.name, p.vicinity || ""));
+                            document.getElementById('apiStatus').innerHTML = `✅ keyword वरून ${res2.length} हॉस्पिटल सापडली.`;
+                        } else {
+                            showHardcodedVets();
+                        }
+                    });
+                }
+            });
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            pos => initMap(pos.coords.latitude, pos.coords.longitude),
+            () => { alert("स्थान न मिळाल्याने लातूर वापरतो."); initMap(18.3996, 76.5811); }
+        );
+
+        // डार्क मोड टॉगल
+        const toggleBtn = document.getElementById('darkModeToggle');
+        function setDarkMode(isDark) {
+            document.body.classList.toggle('dark-mode', isDark);
+            toggleBtn.innerHTML = isDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+            localStorage.setItem('darkMode', isDark);
+        }
+        setDarkMode(localStorage.getItem('darkMode') === 'true');
+        toggleBtn.addEventListener('click', () => setDarkMode(!document.body.classList.contains('dark-mode')));
+    </script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <title>दूध व्यवस्थापन</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        .animal-milk-form {
+            background: white;
+            border-radius: 30px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        .animal-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #2d6a4f;
+            padding-bottom: 10px;
+        }
+        .animal-header img {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        .milk-row {
+            margin-bottom: 15px;
+        }
+        label {
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">पशुसंवर्धन</div>
+    <div class="nav-links">
+        <a href="{{ url_for('dashboard') }}"><i class="fas fa-home"></i> डॅशबोर्ड</a>
+        <a href="{{ url_for('gotha') }}"><i class="fas fa-warehouse"></i> गोठा</a>
+        <a href="{{ url_for('khady') }}"><i class="fas fa-apple-alt"></i> खाद्य</a>
+        <a href="{{ url_for('doodh') }}"><i class="fas fa-tint"></i> दूधवाढ</a>
+        <a href="{{ url_for('nirikshan') }}"><i class="fas fa-clipboard-list"></i> निरीक्षण</a>
+        <a href="{{ url_for('dairy') }}"><i class="fas fa-map-marker-alt"></i> डेअरी</a>
+        <a href="{{ url_for('hospital') }}"><i class="fas fa-hospital"></i> हॉस्पिटल</a>
+        <a href="{{ url_for('disease') }}"><i class="fas fa-virus"></i> रोग</a>
+        <a href="{{ url_for('contact_page') }}"><i class="fas fa-envelope"></i> संपर्क</a>
+        <a href="{{ url_for('about') }}"><i class="fas fa-info-circle"></i> About</a>
+        <a href="{{ url_for('history') }}"><i class="fas fa-history"></i> इतिहास</a>
+        <a href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i> बाहेर पडा</a>
+    </div>
+    <button id="darkModeToggle" class="dark-btn"><i class="fas fa-moon"></i></button>
+</nav>
+
+<div class="info-container">
+    <h2>🥛 दूध वाढवण्याचे उपाय (विस्तृत)</h2>
+    <div class="info-card">
+        <strong>🍲 प्रोटीनयुक्त चारा:</strong> हरबरा, सोयाबीन, मेथी दाणे, गहू कोंडा<br>
+        <strong>🩺 आरोग्य तपासणी:</strong> दर 15 दिवसांनी तापमान, दुधातील फॅट तपासणी, पाय व खुरांची स्वच्छता<br>
+        <strong>🏃 व्यायाम:</strong> दररोज 2-3 तास मोकळ्या मैदानात चालणे, आंग चोळणे<br>
+        <strong>⏰ नियमित दुभवणे:</strong> सकाळ संध्याकाळ नेमक्या वेळी, हाताच्या स्वच्छतेसह<br>
+        <strong>🌿 संतुलित आहार:</strong> हिरवा चारा + कोरडा चारा + खनिज मिश्रण<br>
+        <strong>💧 स्वच्छ पाणी:</strong> नित्य बदलणे, गाळलेले पाणी, पिठात भिजवू नये
+    </div>
+
+    <h3>📝 प्रत्येक जनावरासाठी स्वतंत्र दूध विक्री नोंद</h3>
+
+    {% for animal in selected_animals %}
+    <div class="animal-milk-form" id="milk-form-{{ animal }}">
+        <div class="animal-header">
+            <img src="{{ url_for('static', filename='images/'+animal+'.jpg') }}" onerror="this.src='https://via.placeholder.com/60?text={{ animal }}'">
+            <h3>{{ {'cow':'🐄 गाय','buffalo':'🐃 म्हैस','goat':'🐐 शेळी'}[animal] }}</h3>
+        </div>
+        <form class="milkForm" data-animal="{{ animal }}">
+            <div class="milk-row">
+                <label>📅 तारीख:</label>
+                <input type="date" class="milkDate" required>
+            </div>
+            <div class="milk-row">
+                <label>⏰ वेळ:</label>
+                <select class="slot">
+                    <option>🌅 सकाळ</option>
+                    <option>🌙 संध्याकाळ</option>
+                </select>
+            </div>
+            <div class="milk-row">
+                <label>🥛 लिटर:</label>
+                <input type="number" class="liters" step="0.1" required>
+            </div>
+            <div class="milk-row">
+                <label>💰 प्रति लिटर भाव (₹):</label>
+                <input type="number" class="price" step="0.5" required>
+            </div>
+            <div class="milkTotalDisplay" style="font-weight: bold; margin: 10px 0;"></div>
+            <button type="submit">💾 सेव्ह करा</button>
+        </form>
+    </div>
+    {% endfor %}
+</div>
+
+<footer class="footer">
+    <a href="#"><i class="fab fa-instagram"></i></a>
+    <a href="#"><i class="fab fa-facebook"></i></a>
+    <a href="#"><i class="fab fa-youtube"></i></a>
+</footer>
+
+<script>
+    function attachMilkHandler(formElement, animal) {
+        const dateInput = formElement.querySelector('.milkDate');
+        const slotSelect = formElement.querySelector('.slot');
+        const litersInput = formElement.querySelector('.liters');
+        const priceInput = formElement.querySelector('.price');
+        const displayDiv = formElement.querySelector('.milkTotalDisplay');
+
+        function updateTotal() {
+            let l = parseFloat(litersInput.value) || 0;
+            let p = parseFloat(priceInput.value) || 0;
+            displayDiv.innerHTML = `एकूण रक्कम: ₹${(l * p).toFixed(2)}`;
+        }
+        litersInput.addEventListener('input', updateTotal);
+        priceInput.addEventListener('input', updateTotal);
+
+        formElement.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!dateInput.value) {
+                alert("कृपया तारीख निवडा.");
+                return;
+            }
+            const data = {
+                animal: animal,
+                date: dateInput.value,
+                slot: slotSelect.value,
+                liters: parseFloat(litersInput.value) || 0,
+                price: parseFloat(priceInput.value) || 0
+            };
+            const res = await fetch('/save_milk_record', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+            if (res.ok) {
+                alert('✅ दूध नोंद सुरक्षित झाली');
+                formElement.reset();
+                updateTotal();
+            } else {
+                alert('❌ त्रुटी झाली');
+            }
+        });
+    }
+
+    document.querySelectorAll('.milkForm').forEach(form => {
+        const animal = form.dataset.animal;
+        attachMilkHandler(form, animal);
+    });
+</script>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+</body>
+</html>

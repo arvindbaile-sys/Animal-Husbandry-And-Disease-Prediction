@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <title>नोंदी इतिहास</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        .animal-history-card { display: inline-block; margin: 10px; cursor: pointer; text-align: center; transition: 0.2s; }
+        .animal-history-card img { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 3px solid #2d6a4f; }
+        .animal-history-card:hover { transform: scale(1.05); }
+        .history-section { margin-top: 30px; }
+        .delete-buttons { margin: 20px 0; display: flex; gap: 15px; flex-wrap: wrap; }
+    </style>
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">पशुसंवर्धन</div>
+    <div class="nav-links">
+        <a href="{{ url_for('dashboard') }}"><i class="fas fa-home"></i> डॅशबोर्ड</a>
+        <a href="{{ url_for('gotha') }}"><i class="fas fa-warehouse"></i> गोठा</a>
+        <a href="{{ url_for('khady') }}"><i class="fas fa-apple-alt"></i> खाद्य</a>
+        <a href="{{ url_for('doodh') }}"><i class="fas fa-tint"></i> दूधवाढ</a>
+        <a href="{{ url_for('nirikshan') }}"><i class="fas fa-clipboard-list"></i> निरीक्षण</a>
+        <a href="{{ url_for('dairy') }}"><i class="fas fa-map-marker-alt"></i> डेअरी</a>
+        <a href="{{ url_for('hospital') }}"><i class="fas fa-hospital"></i> हॉस्पिटल</a>
+        <a href="{{ url_for('disease') }}"><i class="fas fa-virus"></i> रोग</a>
+        <a href="{{ url_for('contact_page') }}"><i class="fas fa-envelope"></i> संपर्क</a>
+        <a href="{{ url_for('about') }}"><i class="fas fa-info-circle"></i> About</a>
+        <a href="{{ url_for('history') }}"><i class="fas fa-history"></i> इतिहास</a>
+        <a href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i> बाहेर पडा</a>
+    </div>
+    <button id="darkModeToggle" class="dark-btn"><i class="fas fa-moon"></i></button>
+</nav>
+
+<div class="info-container">
+    <h2>📜 नोंदी इतिहास</h2>
+    <div id="animalSelector" style="display: flex; gap: 20px; flex-wrap: wrap; justify-content: center;"></div>
+    
+    <div class="delete-buttons">
+        <button id="deleteAllBtn" style="background:#d32f2f;"><i class="fas fa-trash-alt"></i> सर्व हिस्ट्री डिलीट</button>
+        <input type="date" id="deleteDate"> <button id="deleteDateBtn"><i class="fas fa-calendar-alt"></i> या तारखेची हिस्ट्री डिलीट</button>
+    </div>
+
+    <div id="historyData" class="history-section"></div>
+</div>
+
+<footer class="footer">
+    <a href="#"><i class="fab fa-instagram"></i></a>
+    <a href="#"><i class="fab fa-facebook"></i></a>
+    <a href="#"><i class="fab fa-youtube"></i></a>
+</footer>
+
+<script>
+    const animalNames = {
+        'cow': '🐄 गाय',
+        'buffalo': '🐃 म्हैस',
+        'goat': '🐐 शेळी'
+    };
+
+    let currentAnimal = null;
+    let allData = { milk: [], feed: [], disease: [] };
+
+    async function fetchAllData() {
+        const res = await fetch('/get_history_data');
+        const data = await res.json();
+        allData = data;
+        let animalsSet = new Set();
+        data.milk.forEach(m => animalsSet.add(m.animal));
+        data.feed.forEach(f => animalsSet.add(f.animal));
+        data.disease.forEach(d => animalsSet.add(d.animal));
+        if (animalsSet.size === 0) {
+            document.getElementById('animalSelector').innerHTML = '<p>📭 अद्याप कोणतीही नोंद नाही.</p>';
+            return;
+        }
+        let animalHtml = '';
+        for (let animal of animalsSet) {
+            let name = animalNames[animal] || animal;
+            animalHtml += `<div class="animal-history-card" data-animal="${animal}">
+                <img src="/static/images/${animal}.jpg" onerror="this.src='https://via.placeholder.com/100?text=${animal}'">
+                <p>${name}</p>
+            </div>`;
+        }
+        document.getElementById('animalSelector').innerHTML = animalHtml;
+        document.querySelectorAll('.animal-history-card').forEach(card => {
+            card.addEventListener('click', () => {
+                currentAnimal = card.dataset.animal;
+                displayHistoryForAnimal(currentAnimal);
+            });
+        });
+    }
+
+    function displayHistoryForAnimal(animal) {
+        let name = animalNames[animal] || animal;
+        let html = `<h3>🐄 ${name} या जनावराची नोंदी</h3>`;
+        
+        let milkRecords = allData.milk.filter(m => m.animal === animal);
+        if (milkRecords.length > 0) {
+            html += '<h4>🥛 दूध विक्री</h4><table border="1"><tr><th>तारीख</th><th>वेळ</th><th>लिटर</th><th>दर</th><th>एकूण</th></tr>';
+            milkRecords.forEach(m => { html += `<tr><td>${m.date}</td><td>${m.slot}</td><td>${m.liters}</td><td>₹${m.price}</td><td>₹${m.total}</td></tr>`; });
+            html += '</table>';
+        } else {
+            html += '<p>🥛 दूध विक्रीची कोणतीही नोंद नाही.</p>';
+        }
+        
+        let feedRecords = allData.feed.filter(f => f.animal === animal);
+        if (feedRecords.length > 0) {
+            html += '<h4>🌾 खाद्य खरेदी</h4><table border="1"><tr><th>तारीख</th><th>सरकी(kg)</th><th>खापरी(kg)</th><th>मका(kg)</th><th>हरबरा(kg)</th><th>एकूण खर्च</th></tr>';
+            feedRecords.forEach(f => { html += `<tr><td>${f.date}</td><td>${f.sarki_kg}</td><td>${f.khapari_kg}</td><td>${f.maka_kg}</td><td>${f.harbhara_kg}</td><td>₹${f.total_cost}</td></tr>`; });
+            html += '</table>';
+        } else {
+            html += '<p>🌾 खाद्य खरेदीची कोणतीही नोंद नाही.</p>';
+        }
+        
+        let diseaseRecords = allData.disease.filter(d => d.animal === name.replace(/[🐄🐃🐐]/g,'').trim());
+        if (diseaseRecords.length > 0) {
+            html += '<h4>🦠 रोग शोध इतिहास</h4><table border="1"><tr><th>तारीख</th><th>लक्षणे</th><th>रोग</th><th>उपचार</th></tr>';
+            diseaseRecords.forEach(d => { html += `<tr><td>${d.date}</td><td>${d.symptoms}</td><td>${d.disease}</td><td>${d.cure}</td></tr>`; });
+            html += '</table>';
+        } else {
+            html += '<p>🩺 रोग शोधाची कोणतीही नोंद नाही.</p>';
+        }
+        
+        document.getElementById('historyData').innerHTML = html;
+    }
+
+    document.getElementById('deleteAllBtn').onclick = () => fetch('/delete_history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'all'})}).then(()=>location.reload());
+    document.getElementById('deleteDateBtn').onclick = () => {
+        let date = document.getElementById('deleteDate').value;
+        if(date) fetch('/delete_history',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'date',date:date})}).then(()=>location.reload());
+    };
+    
+    fetchAllData();
+</script>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+</body>
+</html>

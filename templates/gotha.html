@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>गोठा बांधकाम नकाशा</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        .animal-section {
+            margin-bottom: 40px;
+            padding: 25px;
+            background: #fef9e6;
+            border-radius: 35px;
+            transition: 0.2s;
+        }
+        .animal-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .animal-header img {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        .map-output {
+            margin-top: 20px;
+            text-align: center;
+            background: #fff;
+            border-radius: 20px;
+            padding: 10px;
+        }
+        .map-output img {
+            width: 100%;
+            max-width: 1000px;
+            height: auto;
+            border-radius: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            border: 1px solid #ccc;
+            display: block;
+            margin: 0 auto;
+        }
+        .error-msg {
+            color: red;
+            font-weight: bold;
+            padding: 20px;
+        }
+        .loading-msg {
+            color: #2d6a4f;
+            padding: 20px;
+        }
+        .animal-count {
+            width: 120px;
+            padding: 8px;
+            border-radius: 30px;
+            border: 1px solid #ccc;
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">पशुसंवर्धन</div>
+    <div class="nav-links">
+        <a href="{{ url_for('dashboard') }}"><i class="fas fa-home"></i> डॅशबोर्ड</a>
+        <a href="{{ url_for('gotha') }}"><i class="fas fa-warehouse"></i> गोठा</a>
+        <a href="{{ url_for('khady') }}"><i class="fas fa-apple-alt"></i> खाद्य</a>
+        <a href="{{ url_for('doodh') }}"><i class="fas fa-tint"></i> दूधवाढ</a>
+        <a href="{{ url_for('nirikshan') }}"><i class="fas fa-clipboard-list"></i> निरीक्षण</a>
+        <a href="{{ url_for('dairy') }}"><i class="fas fa-map-marker-alt"></i> डेअरी</a>
+        <a href="{{ url_for('hospital') }}"><i class="fas fa-hospital"></i> हॉस्पिटल</a>
+        <a href="{{ url_for('disease') }}"><i class="fas fa-virus"></i> रोग</a>
+        <a href="{{ url_for('contact_page') }}"><i class="fas fa-envelope"></i> संपर्क</a>
+        <a href="{{ url_for('about') }}"><i class="fas fa-info-circle"></i> About</a>
+        <a href="{{ url_for('history') }}"><i class="fas fa-history"></i> इतिहास</a>
+        <a href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i> बाहेर पडा</a>
+    </div>
+    <button id="darkModeToggle" class="dark-btn"><i class="fas fa-moon"></i></button>
+</nav>
+
+<div class="info-container">
+    <h2><i class="fas fa-draw-polygon"></i> 🏚️ गोठ्याचे नकाशे (प्री-डिझाइन इमेज)</h2>
+    <div id="animalsContainer">
+        {% for animal in selected_animals %}
+        <div class="animal-section" data-animal="{{ animal }}">
+            <div class="animal-header">
+                <img src="{{ url_for('static', filename='images/'+animal+'.jpg') }}" onerror="this.src='https://via.placeholder.com/80?text={{ animal }}'">
+                <h3>{{ {'cow':'🐄 गाय','buffalo':'🐃 म्हैस','goat':'🐐 शेळी'}[animal] }}</h3>
+                <label><i class="fas fa-paw"></i> जनावरांची संख्या (1-50): </label>
+                <input type="number" class="animal-count" min="1" max="50" value="5">
+            </div>
+            <div class="map-output" id="map-{{ animal }}">
+                <!-- इमेज येथे दिसेल -->
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    <button id="generateAllMapsBtn" class="btn-primary"><i class="fas fa-map"></i> सर्वांचे नकाशे तयार करा</button>
+</div>
+
+<footer class="footer">
+    <a href="#"><i class="fab fa-instagram"></i></a>
+    <a href="#"><i class="fab fa-facebook"></i></a>
+    <a href="#"><i class="fab fa-youtube"></i></a>
+</footer>
+
+<script>
+    const imageBasePath = "{{ url_for('static', filename='images/maps/') }}";
+    const extensions = ['.jpg', '.jpeg', '.png'];
+
+    function tryLoadImage(container, animal, count) {
+        let index = 0;
+        function tryNext() {
+            if (index >= extensions.length) {
+                container.innerHTML = `<p class="error-msg">❌ इमेज सापडली नाही: ${animal}_${count} (कोणत्याही विस्तारात)</p>`;
+                return;
+            }
+            let ext = extensions[index];
+            let url = `${imageBasePath}${animal}_${count}${ext}`;
+            const img = new Image();
+            img.onload = () => {
+                container.innerHTML = `<img src="${url}" alt="${animal} गोठा नकाशा - ${count} जनावरे">`;
+            };
+            img.onerror = () => {
+                index++;
+                tryNext();
+            };
+            img.src = url;
+        }
+        tryNext();
+    }
+
+    function generateAllMaps() {
+        const sections = document.querySelectorAll('.animal-section');
+        sections.forEach(section => {
+            const animal = section.dataset.animal;
+            const countInput = section.querySelector('.animal-count');
+            let count = parseInt(countInput.value) || 1;
+            if (count < 1) count = 1;
+            if (count > 50) count = 50;
+            countInput.value = count;
+            const outputDiv = document.getElementById(`map-${animal}`);
+            outputDiv.innerHTML = `<p class="loading-msg">⏳ नकाशा लोड होत आहे...</p>`;
+            tryLoadImage(outputDiv, animal, count);
+        });
+    }
+
+    document.getElementById('generateAllMapsBtn').addEventListener('click', generateAllMaps);
+    generateAllMaps();
+</script>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+</body>
+</html>

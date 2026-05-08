@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>रोग निदान व उपचार</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        .animal-tab {
+            display: inline-block;
+            margin: 10px;
+            text-align: center;
+            cursor: pointer;
+            padding: 10px 20px;
+            border-radius: 40px;
+            background: #f0f0f0;
+            transition: 0.2s;
+        }
+        .animal-tab.active {
+            background: #2d6a4f;
+            color: white;
+        }
+        .animal-tab img {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            display: block;
+            margin: 0 auto 5px;
+        }
+        .symptom-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .symptom-group label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f0f0f0;
+            padding: 8px 18px;
+            border-radius: 50px;
+            cursor: pointer;
+        }
+        .dark-mode .symptom-group label {
+            background: #2c2c2c;
+            color: white;
+        }
+        .result-card {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">पशुसंवर्धन</div>
+    <div class="nav-links">
+        <a href="{{ url_for('dashboard') }}"><i class="fas fa-home"></i> डॅशबोर्ड</a>
+        <a href="{{ url_for('gotha') }}"><i class="fas fa-warehouse"></i> गोठा</a>
+        <a href="{{ url_for('khady') }}"><i class="fas fa-apple-alt"></i> खाद्य</a>
+        <a href="{{ url_for('doodh') }}"><i class="fas fa-tint"></i> दूधवाढ</a>
+        <a href="{{ url_for('nirikshan') }}"><i class="fas fa-clipboard-list"></i> निरीक्षण</a>
+        <a href="{{ url_for('dairy') }}"><i class="fas fa-map-marker-alt"></i> डेअरी</a>
+        <a href="{{ url_for('hospital') }}"><i class="fas fa-hospital"></i> हॉस्पिटल</a>
+        <a href="{{ url_for('disease') }}"><i class="fas fa-virus"></i> रोग</a>
+        <a href="{{ url_for('contact_page') }}"><i class="fas fa-envelope"></i> संपर्क</a>
+        <a href="{{ url_for('about') }}"><i class="fas fa-info-circle"></i> About</a>
+        <a href="{{ url_for('history') }}"><i class="fas fa-history"></i> इतिहास</a>
+        <a href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i> बाहेर पडा</a>
+    </div>
+    <button id="darkModeToggle" class="dark-btn"><i class="fas fa-moon"></i></button>
+</nav>
+
+<div class="info-container">
+    <h2><i class="fas fa-disease"></i> 🦠 रोग, लक्षणे व उपचार</h2>
+    <p><strong>🐾 निवडलेली जनावरे:</strong></p>
+    <div id="animalTabs" style="display: flex; flex-wrap: wrap; gap: 15px; justify-content: center;"></div>
+
+    <div id="diseaseContent" style="display: none;">
+        <h3 id="selectedAnimalName"></h3>
+        <div id="symptomArea" class="symptom-group"></div>
+        <button id="searchBtn" class="btn-primary"><i class="fas fa-search"></i> रोग शोधा</button>
+        <div id="resultArea" class="result-card"></div>
+    </div>
+</div>
+
+<footer class="footer">
+    <a href="#"><i class="fab fa-instagram"></i></a>
+    <a href="#"><i class="fab fa-facebook"></i></a>
+    <a href="#"><i class="fab fa-youtube"></i></a>
+</footer>
+
+<script src="{{ url_for('static', filename='js/data.js') }}"></script>
+<script>
+    const selectedAnimals = {{ selected_animals | tojson }};
+    let currentAnimal = null;
+    let currentDiseases = [];
+
+    function getAllSymptomsForAnimal(animalKey) {
+        const diseases = animalData[animalKey].diseases;
+        let symptomsSet = new Set();
+        diseases.forEach(d => {
+            d.symptoms.split(/[,，、]+/).forEach(sym => {
+                symptomsSet.add(sym.trim());
+            });
+        });
+        return Array.from(symptomsSet);
+    }
+
+    function renderAnimalTabs() {
+        const container = document.getElementById('animalTabs');
+        let html = '';
+        for (let animal of selectedAnimals) {
+            const name = {'cow':'🐄 गाय','buffalo':'🐃 म्हैस','goat':'🐐 शेळी'}[animal];
+            html += `
+                <div class="animal-tab" data-animal="${animal}">
+                    <img src="{{ url_for('static', filename='images/${animal}.jpg') }}" onerror="this.src='https://via.placeholder.com/60?text=${name}'">
+                    <div>${name}</div>
+                </div>
+            `;
+        }
+        container.innerHTML = html;
+        document.querySelectorAll('.animal-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.animal-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                currentAnimal = tab.dataset.animal;
+                loadSymptomsForAnimal(currentAnimal);
+                document.getElementById('diseaseContent').style.display = 'block';
+            });
+        });
+        if (selectedAnimals.length > 0) {
+            document.querySelector('.animal-tab').click();
+        }
+    }
+
+    function loadSymptomsForAnimal(animalKey) {
+        const animalInfo = animalData[animalKey];
+        currentDiseases = animalInfo.diseases;
+        const symptoms = getAllSymptomsForAnimal(animalKey);
+        const animalName = {'cow':'गाय','buffalo':'म्हैस','goat':'शेळी'}[animalKey];
+        document.getElementById('selectedAnimalName').innerHTML = `<i class="fas fa-paw"></i> ${animalName} – लक्षणे निवडा:`;
+        
+        let symHtml = '';
+        symptoms.forEach(sym => {
+            symHtml += `<label><input type="checkbox" value="${sym}"> 🤒 ${sym}</label>`;
+        });
+        document.getElementById('symptomArea').innerHTML = symHtml;
+        document.getElementById('resultArea').innerHTML = '';
+    }
+
+    function matchDisease(symptomsList, diseases) {
+        for (let d of diseases) {
+            let dSymptoms = d.symptoms.toLowerCase();
+            let match = true;
+            for (let sym of symptomsList) {
+                if (!dSymptoms.includes(sym.toLowerCase())) {
+                    match = false;
+                    break;
+                }
+            }
+            if (match && symptomsList.length > 0) return d;
+        }
+        return null;
+    }
+
+    async function searchDisease() {
+        const selectedChecks = document.querySelectorAll('#symptomArea input:checked');
+        if (selectedChecks.length === 0) {
+            alert("कृपया किमान एक लक्षण निवडा.");
+            return;
+        }
+        const selectedSymptoms = Array.from(selectedChecks).map(cb => cb.value);
+        const matched = matchDisease(selectedSymptoms, currentDiseases);
+        const resultDiv = document.getElementById('resultArea');
+        if (matched) {
+            resultDiv.innerHTML = `
+                <div class="info-card">
+                    <i class="fas fa-stethoscope"></i> <strong>${matched.name}</strong><br>
+                    🤒 लक्षणे: ${matched.symptoms}<br>
+                    💊 उपचार: ${matched.cure}
+                </div>
+            `;
+            const animalName = {'cow':'गाय','buffalo':'म्हैस','goat':'शेळी'}[currentAnimal];
+            await fetch('/save_disease_history', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    animal: animalName,
+                    symptoms: selectedSymptoms.join(", "),
+                    disease: matched.name,
+                    cure: matched.cure
+                })
+            });
+        } else {
+            resultDiv.innerHTML = '<p>❌ निवडलेल्या लक्षणांशी जुळणारा कोणताही रोग सापडला नाही.</p>';
+        }
+    }
+
+    document.getElementById('searchBtn').addEventListener('click', searchDisease);
+    renderAnimalTabs();
+</script>
+<script src="{{ url_for('static', filename='js/common.js') }}"></script>
+</body>
+</html>

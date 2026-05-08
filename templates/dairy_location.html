@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>जवळची दुग्धविक्री केंद्रे - Google Maps</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAEvGN8kjpf7XaDRQj4hEYk3R_aPItVK1Q&libraries=places"></script>
+    <style>
+        /* डार्क मोड स्टाईल्स */
+        body.dark-mode {
+            background-color: #121212;
+            color: #e0e0e0;
+        }
+        body.dark-mode .navbar {
+            background-color: #1f1f1f;
+            border-bottom: 1px solid #333;
+        }
+        body.dark-mode .navbar .logo,
+        body.dark-mode .nav-links a {
+            color: #e0e0e0;
+        }
+        body.dark-mode .info-container {
+            background-color: #1e1e1e;
+            border-radius: 20px;
+            padding: 20px;
+            margin: 20px;
+        }
+        body.dark-mode #dairyMap {
+            border: 1px solid #333;
+        }
+        body.dark-mode .text-muted {
+            color: #aaa;
+        }
+        body.dark-mode .footer {
+            background-color: #1f1f1f;
+            color: #aaa;
+            border-top: 1px solid #333;
+        }
+        body.dark-mode .dark-btn {
+            background-color: #444;
+            color: #ffd966;
+        }
+        /* सामान्य शैली */
+        #dairyMap { height: 450px; width: 100%; border-radius: 30px; margin-top: 20px; }
+        .info-container { padding: 20px; }
+        .text-muted { margin-top: 10px; font-size: 14px; color: #555; }
+        .dark-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            margin-left: 15px;
+            color: #333;
+        }
+        .status-msg { margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <!-- पूर्ण नेव्हबार -->
+    <nav class="navbar">
+        <div class="logo">पशुसंवर्धन</div>
+        <div class="nav-links">
+            <a href="{{ url_for('dashboard') }}"><i class="fas fa-home"></i> डॅशबोर्ड</a>
+            <a href="{{ url_for('gotha') }}"><i class="fas fa-warehouse"></i> गोठा</a>
+            <a href="{{ url_for('khady') }}"><i class="fas fa-apple-alt"></i> खाद्य</a>
+            <a href="{{ url_for('doodh') }}"><i class="fas fa-tint"></i> दूधवाढ</a>
+            <a href="{{ url_for('nirikshan') }}"><i class="fas fa-clipboard-list"></i> निरीक्षण</a>
+            <a href="{{ url_for('dairy') }}"><i class="fas fa-map-marker-alt"></i> डेअरी</a>
+            <a href="{{ url_for('hospital') }}"><i class="fas fa-hospital"></i> हॉस्पिटल</a>
+            <a href="{{ url_for('disease') }}"><i class="fas fa-virus"></i> रोग</a>
+            <a href="{{ url_for('contact_page') }}"><i class="fas fa-envelope"></i> संपर्क</a>
+            <a href="{{ url_for('about') }}"><i class="fas fa-info-circle"></i> About</a>
+            <a href="{{ url_for('history') }}"><i class="fas fa-history"></i> इतिहास</a>
+            <a href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i> बाहेर पडा</a>
+        </div>
+        <button id="darkModeToggle" class="dark-btn"><i class="fas fa-moon"></i></button>
+    </nav>
+
+    <div class="info-container">
+        <h2><i class="fas fa-map-marked-alt"></i> जवळची दुग्धविक्री केंद्रे</h2>
+        <div id="dairyMap"></div>
+        <p id="apiStatus" class="status-msg text-muted"></p>
+        <p class="text-muted"><i class="fas fa-location-dot"></i> आपल्या स्थानाजवळील डेअरी (त्रिज्या 3 किमी) + स्थानिक हार्डकोडेड डेअरी</p>
+    </div>
+
+    <footer class="footer">...</footer>
+
+    <script>
+        let map;
+        let markers = [];
+
+        function clearMarkers() {
+            markers.forEach(m => m.setMap(null));
+            markers = [];
+        }
+
+        function addMarker(lat, lng, name, address, isUserLocation = false) {
+            const position = { lat: lat, lng: lng };
+            const icon = isUserLocation ? "https://maps.google.com/mapfiles/ms/icons/red-dot.png" : "https://maps.google.com/mapfiles/ms/icons/blue-dot.png";
+            const marker = new google.maps.Marker({ map, position, title: name, icon });
+            const infoWindow = new google.maps.InfoWindow({
+                content: `<b>🥛 ${name}</b><br>📍 ${address}<br><a href="https://www.google.com/maps?q=${lat},${lng}" target="_blank">🧭 दिशा पाहा</a>`
+            });
+            marker.addListener("click", () => infoWindow.open(map, marker));
+            markers.push(marker);
+        }
+
+        // हार्डकोडेड डेअरी (लातूर परिसरासाठी – तुम्ही तुमच्या भागानुसार बदलू शकता)
+        const hardcodedDairies = [
+            { name: "जाई जोगाई डेरी साहित्य केंद्र", address: "लातूर", lat: 18.4000, lng: 76.5800 },
+            { name: "पाटील मिल्क एजन्सी", address: "लातूर", lat: 18.3980, lng: 76.5820 },
+            { name: "पडोलिकर मिल्क डेअरी", address: "लातूर", lat: 18.4040, lng: 76.5860 },
+            { name: "ओमसाई मिल्क एजन्सी", address: "लातूर", lat: 18.3950, lng: 76.5780 },
+            { name: "अमूल दूध डेअरी", address: "लातूर", lat: 18.3975, lng: 76.5850 },
+            { name: "मदर डेअरी", address: "लातूर", lat: 18.4010, lng: 76.5830 }
+        ];
+
+        function showHardcodedDairies() {
+            hardcodedDairies.forEach(d => addMarker(d.lat, d.lng, d.name, d.address));
+            document.getElementById('apiStatus').innerHTML = "⚠️ Google API वरून डेअरी मिळाल्या नाहीत. स्थानिक यादी दाखवतोय.";
+        }
+
+        function initMap(lat, lng) {
+            const center = { lat, lng };
+            if (!map) {
+                map = new google.maps.Map(document.getElementById("dairyMap"), { zoom: 15, center });
+            } else {
+                map.setCenter(center);
+                map.setZoom(15);
+            }
+            clearMarkers();
+            // आपले स्थान
+            addMarker(lat, lng, "तुमचे स्थान", "आपण येथे आहात", true);
+
+            const service = new google.maps.places.PlacesService(map);
+            const request = { location: center, radius: 3000, keyword: "dairy|दूध डेअरी|milk dairy|दुग्धविक्री" };
+            service.nearbySearch(request, (results, status) => {
+                if (status === google.maps.places.PlacesServiceStatus.OK && results && results.length > 0) {
+                    results.forEach(place => {
+                        const loc = place.geometry.location;
+                        addMarker(loc.lat(), loc.lng(), place.name, place.vicinity || "पत्ता नाही");
+                    });
+                    document.getElementById('apiStatus').innerHTML = `✅ Google वरून ${results.length} डेअरी सापडल्या.`;
+                } else {
+                    console.warn("Places API error or no results:", status);
+                    showHardcodedDairies();
+                }
+            });
+        }
+
+        // Live Location
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                pos => initMap(pos.coords.latitude, pos.coords.longitude),
+                err => { alert("स्थान मिळाले नाही, डीफॉल्ट लातूर वापरतो."); initMap(18.3996, 76.5811); }
+            );
+        } else {
+            initMap(18.3996, 76.5811);
+        }
+
+        // डार्क मोड टॉगल
+        const toggleBtn = document.getElementById('darkModeToggle');
+        function setDarkMode(isDark) {
+            document.body.classList.toggle('dark-mode', isDark);
+            toggleBtn.innerHTML = isDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+            localStorage.setItem('darkMode', isDark);
+        }
+        setDarkMode(localStorage.getItem('darkMode') === 'true');
+        toggleBtn.addEventListener('click', () => setDarkMode(!document.body.classList.contains('dark-mode')));
+    </script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>प्राणी निवडा</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
+    <style>
+        .animal-grid{display:flex;gap:40px;justify-content:center;margin-top:30px;flex-wrap:wrap;}
+        .animal-card{background:white;border-radius:40px;padding:25px;text-align:center;width:220px;cursor:pointer;transition:0.3s;border:2px solid transparent;}
+        .animal-card.selected{border-color:#2d6a4f;background:#e8f5e9;transform:scale(1.02);}
+        .animal-card:hover{transform:scale(1.03);}
+        .animal-img{width:140px;height:140px;object-fit:cover;border-radius:50%;margin-bottom:15px;}
+        .select-btn{background:#2d6a4f;color:white;border:none;border-radius:40px;padding:10px 20px;margin-top:12px;cursor:pointer;width:100%;}
+        .select-btn.selected{background:#145a32;}
+        .next-btn{background:#f4a261;color:white;border:none;border-radius:50px;padding:12px 35px;font-size:1.2rem;margin-top:40px;cursor:pointer;}
+        .welcome-heading{text-align:center;margin-bottom:20px;color:#1e5631;font-size:2rem;}
+    </style>
+</head>
+<body>
+<div class="container" style="max-width:1000px;margin:auto;padding:2rem;">
+    <div class="welcome-heading">
+        🐄 पशुसंवर्धन प्रणालीमध्ये आपले स्वागत आहे
+    </div>
+    <h2 style="text-align:center;">🐾 कृपया आपले जनावर निवडा (कोणतेही ३ पर्यंत)</h2>
+    <div class="animal-grid">
+        <div class="animal-card" data-animal="cow">
+            <img src="{{ url_for('static', filename='images/cow.jpg') }}" class="animal-img" onerror="this.src='https://via.placeholder.com/140?text=गाय'">
+            <h3>🐄 गाय</h3>
+            <button class="select-btn">निवडले</button>
+        </div>
+        <div class="animal-card" data-animal="buffalo">
+            <img src="{{ url_for('static', filename='images/buffalo.jpg') }}" class="animal-img" onerror="this.src='https://via.placeholder.com/140?text=म्हैस'">
+            <h3>🐃 म्हैस</h3>
+            <button class="select-btn">निवडले</button>
+        </div>
+        <div class="animal-card" data-animal="goat">
+            <img src="{{ url_for('static', filename='images/goat.jpg') }}" class="animal-img" onerror="this.src='https://via.placeholder.com/140?text=शेळी'">
+            <h3>🐐 शेळी</h3>
+            <button class="select-btn">निवडले</button>
+        </div>
+    </div>
+    <div style="text-align:center;">
+        <button class="next-btn" id="nextBtn">पुढे जा ➡</button>
+    </div>
+</div>
+
+<script>
+    const animals = document.querySelectorAll('.animal-card');
+    const selectBtns = document.querySelectorAll('.select-btn');
+    let selectedAnimals = [];
+
+    function updateButtons() {
+        selectBtns.forEach((btn, idx) => {
+            const animal = animals[idx].dataset.animal;
+            if (selectedAnimals.includes(animal)) {
+                btn.textContent = '✅ निवडले';
+                btn.classList.add('selected');
+                animals[idx].classList.add('selected');
+            } else {
+                btn.textContent = '📌 निवडले';
+                btn.classList.remove('selected');
+                animals[idx].classList.remove('selected');
+            }
+        });
+    }
+
+    selectBtns.forEach((btn, idx) => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const animal = animals[idx].dataset.animal;
+            if (selectedAnimals.includes(animal)) {
+                selectedAnimals = selectedAnimals.filter(a => a !== animal);
+            } else if (selectedAnimals.length < 3) {
+                selectedAnimals.push(animal);
+            } else {
+                alert("⚠️ आपण फक्त 3 जनावरे निवडू शकता.");
+            }
+            updateButtons();
+        });
+    });
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+        if (selectedAnimals.length === 0) {
+            alert("कृपया किमान एक जनावर निवडा.");
+            return;
+        }
+        fetch('/save_selected_animals', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({animals: selectedAnimals})
+        }).then(() => {
+            window.location.href = '/dashboard';
+        });
+    });
+</script>
+</body>
+</html>
